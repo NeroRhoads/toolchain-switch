@@ -1,0 +1,32 @@
+# Empaqueta el compilador de Switch (devkitPro + librerías que usa NierNX) en
+# un solo archivo y lo publica como Release "toolchain". Se corre a mano una vez
+# (pestaña Actions -> Toolchain devkitPro -> Run workflow). No contiene nada del juego.
+name: Toolchain devkitPro
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Instalar y empaquetar devkitPro
+        run: |
+          mkdir -p /tmp/out
+          docker run --rm -v /tmp/out:/out devkitpro/devkita64:latest bash -c '
+            set -e
+            dkp-pacman -Sy --noconfirm --needed switch-dev switch-mesa switch-libdrm_nouveau \
+              switch-zlib switch-libpng switch-sdl2 >/dev/null
+            rm -rf /opt/devkitpro/examples /opt/devkitpro/*/share/doc /opt/devkitpro/*/share/man
+            tar -C /opt -czf /out/devkitpro-switch.tar.gz devkitpro'
+          ls -la /tmp/out
+
+      - name: Publicar como Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: toolchain
+          name: Toolchain devkitPro (Switch)
+          files: /tmp/out/devkitpro-switch.tar.gz
